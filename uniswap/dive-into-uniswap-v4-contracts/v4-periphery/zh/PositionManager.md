@@ -4,11 +4,11 @@ PositionManager 用于头寸管理，包括头寸的创建、修改流动性、�
 
 PositionManager 合约主要包括以下接口：
 
-- [initializePool](#initializePool)：初始化池子
+- [initializePool](#initializepool)：初始化池子
 - [modifyLiquidities](#modifyliquidities)：修改流动性
-- [modifyLiquiditiesWithoutUnlock](#modifyLiquiditiesWithoutUnlock)：修改流动性（不解锁）
+- [modifyLiquiditiesWithoutUnlock](#modifyliquiditieswithoutunlock)：修改流动性（不解锁）
 
-根据 [Uniswap v4 workflow](../../assets/uniswap-v4-workflow.png) 图示，`modifyLiquidities` 和 `modifyLiquiditiesWithoutUnlock` 都通过 [BaseActionsRouter._executeActionsWithoutUnlock](./BaseActionsRouter.md#_executeActionsWithoutUnlock) 执行 [_handleAction](#_handleAction) 方法，该方法执行用户指定的不同操作。
+根据 [Uniswap v4 workflow](../../assets/uniswap-v4-workflow.png) 图示，`modifyLiquidities` 和 `modifyLiquiditiesWithoutUnlock` 都通过 [BaseActionsRouter._executeActionsWithoutUnlock](./BaseActionsRouter.md#_executeactionswithoutunlock) 执行 [_handleAction](#_handleaction) 方法，该方法执行用户指定的不同操作。
 
 PositionManager 主要包括以下两类操作：
 
@@ -31,6 +31,23 @@ PositionManager 主要包括以下两类操作：
 
 ## 方法定义
 
+### initializePool
+
+初始化池子。
+
+```solidity
+/// @inheritdoc IPoolInitializer_v4
+function initializePool(PoolKey calldata key, uint160 sqrtPriceX96) external payable returns (int24) {
+    try poolManager.initialize(key, sqrtPriceX96) returns (int24 tick) {
+        return tick;
+    } catch {
+        return type(int24).max;
+    }
+}
+```
+
+调用 [PoolManager.initialize](../../v4-core/zh/PoolManager.md#initialize) 方法，初始化池子。
+
 ### modifyLiquidities
 
 PositionManager 合约采用命令行的设计思想，它没有为每一种操作分别提供接口，而是让用户通过 [modifyLiquidities](#modifyLiquidities) 组合不同的操作命令，顺序执行。
@@ -49,7 +66,7 @@ function modifyLiquidities(bytes calldata unlockData, uint256 deadline)
 }
 ```
 
-`PositionManager` 继承 `BaseActionsRouter`，`modifyLiquidities` 仅检查 `deadline`，并调用 [_executeActions](./BaseActionsRouter.md#_executeActions) 方法。
+`PositionManager` 继承 `BaseActionsRouter`，`modifyLiquidities` 仅检查 `deadline`，并调用 [_executeActions](./BaseActionsRouter.md#_executeactions) 方法。
 
 ### modifyLiquiditiesWithoutUnlock
 
@@ -424,7 +441,7 @@ function _increase(
 
 通过 `getPoolAndPositionInfo` 获取池子信息和头寸信息。
 
-调用 [_modifyLiquidity](#_modifyLiquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。其中：
+调用 [_modifyLiquidity](#_modifyliquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。其中：
 
 * `liquidityDelta` 是需要调用方结算的流动性变化值，均为非正数；
 * `feesAccrued` 是截止到当前，头寸可领取的手续费，均为非负数。
@@ -437,7 +454,7 @@ function _increase(
 
 该方法与 [_increase](#_increase) 方法类似，不同之处在于 `_increaseFromDeltas` 无需指定具体的流动性数量，而是通过查询当前 `PositionManager` 合约在 `PoolManager` 中关于池子两种代币的闪电记账余额，计算出需要增加的流动性数量。
 
-最后再调用 [_modifyLiquidity](#_modifyLiquidity) 方法，完成流动性修改。
+最后再调用 [_modifyLiquidity](#_modifyliquidity) 方法，完成流动性修改。
 
 ```solidity
 /// @dev The liquidity delta is derived from open deltas in the pool manager.
@@ -504,7 +521,7 @@ function _decrease(
 
 通过 `getPoolAndPositionInfo` 获取池子信息和头寸信息。
 
-调用 [_modifyLiquidity](#_modifyLiquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。其中：
+调用 [_modifyLiquidity](#_modifyliquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。其中：
 
 * `liquidityDelta` 是需要调用方提取的流动性变化值，均为非负数；
 * `feesAccrued` 是截止到目前，头寸可领取的手续费，均为非负数。
@@ -573,7 +590,7 @@ function _mint(
 如果 `poolKey` 未存储，则存储 `poolKey`。
 因此，后续可以根据 `tokenId` 返回池子信息 `poolKey` 和 头寸信息 `positionInfo`。
 
-调用 [_modifyLiquidity](#_modifyLiquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。由于此时 `freeAccrued` 为 0，因此可以忽略。检查 `liquidityDelta` 是否超过 `amount0Max` 和 `amount1Max`。
+调用 [_modifyLiquidity](#_modifyliquidity) 方法，完成流动性修改。返回 `liquidityDelta` 和 `feesAccrued`。由于此时 `freeAccrued` 为 0，因此可以忽略。检查 `liquidityDelta` 是否超过 `amount0Max` 和 `amount1Max`。
 
 ### _mintFromDeltas
 
